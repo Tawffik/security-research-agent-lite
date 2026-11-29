@@ -157,20 +157,20 @@ jobs:
           BROWSER_RUNTIME: ${{ inputs.browser_runtime }}
           MCP_BROWSER_URL: ${{ secrets.MCP_BROWSER_URL }}
           MCP_BROWSER_TOKEN: ${{ secrets.MCP_BROWSER_TOKEN }}
-          TEST_USER_A_TOKEN: ${{ secrets.TEST_USER_A_TOKEN }}
-          TEST_USER_A_COOKIE: ${{ secrets.TEST_USER_A_COOKIE }}
-          TEST_USER_B_TOKEN: ${{ secrets.TEST_USER_B_TOKEN }}
-          TEST_USER_B_COOKIE: ${{ secrets.TEST_USER_B_COOKIE }}
-          USER_A_TOKEN: ${{ secrets.USER_A_TOKEN }}
-          USER_A_COOKIE: ${{ secrets.USER_A_COOKIE }}
-          USER_B_TOKEN: ${{ secrets.USER_B_TOKEN }}
-          USER_B_COOKIE: ${{ secrets.USER_B_COOKIE }}
-          TEST_USER_A_EMAIL: ${{ secrets.TEST_USER_A_EMAIL }}
-          TEST_USER_A_PASSWORD: ${{ secrets.TEST_USER_A_PASSWORD }}
-          TEST_USER_B_EMAIL: ${{ secrets.TEST_USER_B_EMAIL }}
-          TEST_USER_B_PASSWORD: ${{ secrets.TEST_USER_B_PASSWORD }}
-          LOGIN_URL: ${{ secrets.LOGIN_URL }}
-          LOGIN_PATH: ${{ secrets.LOGIN_PATH }}
+          TEST_USER_A_TOKEN: ${{ inputs.execution_mode == 'http' && secrets.TEST_USER_A_TOKEN || '' }}
+          TEST_USER_A_COOKIE: ${{ inputs.execution_mode == 'http' && secrets.TEST_USER_A_COOKIE || '' }}
+          TEST_USER_B_TOKEN: ${{ inputs.execution_mode == 'http' && secrets.TEST_USER_B_TOKEN || '' }}
+          TEST_USER_B_COOKIE: ${{ inputs.execution_mode == 'http' && secrets.TEST_USER_B_COOKIE || '' }}
+          USER_A_TOKEN: ${{ inputs.execution_mode == 'http' && secrets.USER_A_TOKEN || '' }}
+          USER_A_COOKIE: ${{ inputs.execution_mode == 'http' && secrets.USER_A_COOKIE || '' }}
+          USER_B_TOKEN: ${{ inputs.execution_mode == 'http' && secrets.USER_B_TOKEN || '' }}
+          USER_B_COOKIE: ${{ inputs.execution_mode == 'http' && secrets.USER_B_COOKIE || '' }}
+          TEST_USER_A_EMAIL: ${{ inputs.execution_mode == 'http' && secrets.TEST_USER_A_EMAIL || '' }}
+          TEST_USER_A_PASSWORD: ${{ inputs.execution_mode == 'http' && secrets.TEST_USER_A_PASSWORD || '' }}
+          TEST_USER_B_EMAIL: ${{ inputs.execution_mode == 'http' && secrets.TEST_USER_B_EMAIL || '' }}
+          TEST_USER_B_PASSWORD: ${{ inputs.execution_mode == 'http' && secrets.TEST_USER_B_PASSWORD || '' }}
+          LOGIN_URL: ${{ inputs.execution_mode == 'http' && secrets.LOGIN_URL || '' }}
+          LOGIN_PATH: ${{ inputs.execution_mode == 'http' && secrets.LOGIN_PATH || '' }}
           IN_ENGAGEMENT_ID: ${{ inputs.engagement_id }}
           IN_MODEL_PROFILE: ${{ inputs.model_profile }}
           IN_MODE: ${{ inputs.execution_mode }}
