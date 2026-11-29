@@ -120,14 +120,18 @@ jobs:
         env:
           BBCI_READ_TOKEN: ${{ secrets.BBCI_READ_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IN_REPO: ${{ inputs.bbci_repo }}
+          IN_RUN_ID: ${{ inputs.bbci_run_id }}
+          IN_ARTIFACT_ID: ${{ inputs.bbci_artifact_id }}
+          IN_ARTIFACT_NAME: ${{ inputs.bbci_artifact_name }}
         run: |
           set -euo pipefail
           mkdir -p artifacts
           python -m agent_lite.recon.bbci_artifact \
-            --repo "${{ inputs.bbci_repo }}" \
-            --run-id "${{ inputs.bbci_run_id }}" \
-            --artifact-id "${{ inputs.bbci_artifact_id }}" \
-            --artifact-name "${{ inputs.bbci_artifact_name }}" \
+            --repo "$IN_REPO" \
+            --run-id "$IN_RUN_ID" \
+            --artifact-id "$IN_ARTIFACT_ID" \
+            --artifact-name "$IN_ARTIFACT_NAME" \
             --work-dir artifacts/bbci_download \
             | tee artifacts/bbci_resolve.json
           STATUS=$(python -c "import json; print(json.load(open('artifacts/bbci_resolve.json'))['status'])")
@@ -153,50 +157,59 @@ jobs:
           BROWSER_RUNTIME: ${{ inputs.browser_runtime }}
           MCP_BROWSER_URL: ${{ secrets.MCP_BROWSER_URL }}
           MCP_BROWSER_TOKEN: ${{ secrets.MCP_BROWSER_TOKEN }}
-          TEST_USER_A_TOKEN: ${{ secrets.TEST_USER_A_TOKEN }}
-          TEST_USER_A_COOKIE: ${{ secrets.TEST_USER_A_COOKIE }}
-          TEST_USER_B_TOKEN: ${{ secrets.TEST_USER_B_TOKEN }}
-          TEST_USER_B_COOKIE: ${{ secrets.TEST_USER_B_COOKIE }}
-          USER_A_TOKEN: ${{ secrets.USER_A_TOKEN }}
-          USER_A_COOKIE: ${{ secrets.USER_A_COOKIE }}
-          USER_B_TOKEN: ${{ secrets.USER_B_TOKEN }}
-          USER_B_COOKIE: ${{ secrets.USER_B_COOKIE }}
-          TEST_USER_A_EMAIL: ${{ secrets.TEST_USER_A_EMAIL }}
-          TEST_USER_A_PASSWORD: ${{ secrets.TEST_USER_A_PASSWORD }}
-          TEST_USER_B_EMAIL: ${{ secrets.TEST_USER_B_EMAIL }}
-          TEST_USER_B_PASSWORD: ${{ secrets.TEST_USER_B_PASSWORD }}
-          LOGIN_URL: ${{ secrets.LOGIN_URL }}
-          LOGIN_PATH: ${{ secrets.LOGIN_PATH }}
-          MAILSLURP_API_KEY: ${{ secrets.MAILSLURP_API_KEY }}
+          TEST_USER_A_TOKEN: ${{ inputs.execution_mode == 'http' && secrets.TEST_USER_A_TOKEN || '' }}
+          TEST_USER_A_COOKIE: ${{ inputs.execution_mode == 'http' && secrets.TEST_USER_A_COOKIE || '' }}
+          TEST_USER_B_TOKEN: ${{ inputs.execution_mode == 'http' && secrets.TEST_USER_B_TOKEN || '' }}
+          TEST_USER_B_COOKIE: ${{ inputs.execution_mode == 'http' && secrets.TEST_USER_B_COOKIE || '' }}
+          USER_A_TOKEN: ${{ inputs.execution_mode == 'http' && secrets.USER_A_TOKEN || '' }}
+          USER_A_COOKIE: ${{ inputs.execution_mode == 'http' && secrets.USER_A_COOKIE || '' }}
+          USER_B_TOKEN: ${{ inputs.execution_mode == 'http' && secrets.USER_B_TOKEN || '' }}
+          USER_B_COOKIE: ${{ inputs.execution_mode == 'http' && secrets.USER_B_COOKIE || '' }}
+          TEST_USER_A_EMAIL: ${{ inputs.execution_mode == 'http' && secrets.TEST_USER_A_EMAIL || '' }}
+          TEST_USER_A_PASSWORD: ${{ inputs.execution_mode == 'http' && secrets.TEST_USER_A_PASSWORD || '' }}
+          TEST_USER_B_EMAIL: ${{ inputs.execution_mode == 'http' && secrets.TEST_USER_B_EMAIL || '' }}
+          TEST_USER_B_PASSWORD: ${{ inputs.execution_mode == 'http' && secrets.TEST_USER_B_PASSWORD || '' }}
+          LOGIN_URL: ${{ inputs.execution_mode == 'http' && secrets.LOGIN_URL || '' }}
+          LOGIN_PATH: ${{ inputs.execution_mode == 'http' && secrets.LOGIN_PATH || '' }}
+          IN_ENGAGEMENT_ID: ${{ inputs.engagement_id }}
+          IN_MODEL_PROFILE: ${{ inputs.model_profile }}
+          IN_MODE: ${{ inputs.execution_mode }}
+          IN_SCENARIO: ${{ inputs.scenario }}
+          IN_RECON_PATH: ${{ steps.bbci.outputs.recon_path }}
+          IN_RECON_ARTIFACT: ${{ inputs.recon_artifact }}
+          IN_REQUIRE_LLM: ${{ inputs.require_llm }}
+          IN_AUTH_PROFILE: ${{ inputs.auth_profile }}
+          IN_CONFIRM: ${{ inputs.confirm_authorized }}
+          IN_HTTP_BASE_URL: ${{ inputs.http_base_url }}
+          IN_HTTP_OBJECT_PATH: ${{ inputs.http_object_path }}
         run: |
           set -euo pipefail
           ARGS=(
-            --engagement-id "${{ inputs.engagement_id }}"
-            --model-profile "${{ inputs.model_profile }}"
-            --mode "${{ inputs.execution_mode }}"
-            --scenario "${{ inputs.scenario }}"
+            --engagement-id "$IN_ENGAGEMENT_ID"
+            --model-profile "$IN_MODEL_PROFILE"
+            --mode "$IN_MODE"
+            --scenario "$IN_SCENARIO"
             --artifacts-dir artifacts
             --repo-root .
           )
-          if [ -n "${{ steps.bbci.outputs.recon_path }}" ]; then
-            ARGS+=(--recon "${{ steps.bbci.outputs.recon_path }}")
-          elif [ -n "${{ inputs.recon_artifact }}" ]; then
-            ARGS+=(--recon "${{ inputs.recon_artifact }}")
+          if [ -n "$IN_RECON_PATH" ]; then
+            ARGS+=(--recon "$IN_RECON_PATH")
+          elif [ -n "$IN_RECON_ARTIFACT" ]; then
+            ARGS+=(--recon "$IN_RECON_ARTIFACT")
           fi
-          if [ "${{ inputs.require_llm }}" = "true" ]; then
+          if [ "$IN_REQUIRE_LLM" = "true" ]; then
             ARGS+=(--require-llm)
           fi
-          AUTH="${{ inputs.auth_profile }}"
-          if [ -n "$AUTH" ]; then
-            ARGS+=(--auth-profile "$AUTH")
+          if [ -n "$IN_AUTH_PROFILE" ]; then
+            ARGS+=(--auth-profile "$IN_AUTH_PROFILE")
           fi
-          if [ "${{ inputs.execution_mode }}" = "http" ]; then
-            ARGS+=(--authorized "${{ inputs.confirm_authorized }}")
-            if [ -n "${{ inputs.http_base_url }}" ]; then
-              ARGS+=(--http-base-url "${{ inputs.http_base_url }}")
+          if [ "$IN_MODE" = "http" ]; then
+            ARGS+=(--authorized "$IN_CONFIRM")
+            if [ -n "$IN_HTTP_BASE_URL" ]; then
+              ARGS+=(--http-base-url "$IN_HTTP_BASE_URL")
             fi
-            if [ -n "${{ inputs.http_object_path }}" ]; then
-              ARGS+=(--http-object-path "${{ inputs.http_object_path }}")
+            if [ -n "$IN_HTTP_OBJECT_PATH" ]; then
+              ARGS+=(--http-object-path "$IN_HTTP_OBJECT_PATH")
             fi
           fi
           python -m agent_lite.cli "${ARGS[@]}"
@@ -205,3 +218,4 @@ jobs:
         with:
           name: research-${{ inputs.engagement_id }}
           path: artifacts/
+

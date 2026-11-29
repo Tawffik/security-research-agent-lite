@@ -32,9 +32,19 @@ jobs:
         run: pip install -e ".[dev]"
       - name: Unit + synthetic suite (always)
         run: pytest -q
-      - name: Guard — require engagement file
+      - name: Guard — require engagement file under config/engagements/
+        env:
+          IN_ENGAGEMENT_CONFIG: ${{ github.event.inputs.engagement_config }}
         run: |
-          test -f "${{ github.event.inputs.engagement_config }}"
+          set -euo pipefail
+          case "$IN_ENGAGEMENT_CONFIG" in
+            config/engagements/*.yaml) ;;
+            *) echo "engagement_config must be config/engagements/*.yaml"; exit 1 ;;
+          esac
+          case "$IN_ENGAGEMENT_CONFIG" in
+            *..*) echo "path traversal refused"; exit 1 ;;
+          esac
+          test -f "$IN_ENGAGEMENT_CONFIG"
           echo "Engagement config present"
       - name: Note on secrets
         run: |
@@ -47,16 +57,18 @@ jobs:
           TEST_USER_B_COOKIE: ${{ secrets.TEST_USER_B_COOKIE }}
           TEST_USER_A_TOKEN: ${{ secrets.TEST_USER_A_TOKEN }}
           TEST_USER_B_TOKEN: ${{ secrets.TEST_USER_B_TOKEN }}
+          IN_ENGAGEMENT_CONFIG: ${{ github.event.inputs.engagement_config }}
         run: |
           set -e
           echo "confirm_authorized=AUTHORIZED received; engagement file present."
           echo "PortSwiggerAdapter validates engagement fail-closed; live Academy traffic only if"
           echo "engagement.authorized=true AND secrets supply session material AND operator runs T4."
           python - <<'PY'
+          import os
           from pathlib import Path
           from agent_lite.http.engagement import load_engagement
           from agent_lite.labs.portswigger import PortSwiggerAdapter
-          path = Path("${{ github.event.inputs.engagement_config }}")
+          path = Path(os.environ["IN_ENGAGEMENT_CONFIG"])
           eng = load_engagement(path)
           result = PortSwiggerAdapter(eng).validate()
           print(result.to_dict())
@@ -71,3 +83,4 @@ jobs:
           name: live-lab-artifacts
           path: artifacts/
           if-no-files-found: ignore
+
